@@ -36,6 +36,9 @@ function scaleThresholds(
     },
     phoneMagnitudeG: s(base.phoneMagnitudeG),
     phoneRotationRadPerSec: s(base.phoneRotationRadPerSec),
+    aggressiveSteeringRadPerSec: s(base.aggressiveSteeringRadPerSec),
+    aggressiveSteeringMinMs: s(base.aggressiveSteeringMinMs),
+    excessiveMovementMagnitudeG: s(base.excessiveMovementMagnitudeG),
   };
 }
 

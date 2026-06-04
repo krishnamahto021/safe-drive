@@ -1,5 +1,5 @@
-import { DrivingMonitor } from "@/components/driving-monitor";
+import { HomeScreen } from "@/components/drive/home-screen";
 
 export default function IndexScreen() {
-  return <DrivingMonitor />;
+  return <HomeScreen />;
 }

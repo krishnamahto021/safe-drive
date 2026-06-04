@@ -6,6 +6,8 @@ export function createEventDebouncer(cooldowns: {
   bumpMs: number;
   phoneMs: number;
   accelerationMs: number;
+  aggressiveSteeringMs: number;
+  excessiveMovementMs: number;
 }) {
   const lastFired: Partial<Record<DrivingEventType, number>> = {};
 
@@ -21,8 +23,12 @@ export function createEventDebouncer(cooldowns: {
       case "bump":
         return cooldowns.bumpMs;
       case "phone_handling":
-      case "phone_rotation":
         return cooldowns.phoneMs;
+      case "phone_rotation":
+      case "excessive_device_movement":
+        return cooldowns.excessiveMovementMs;
+      case "aggressive_steering":
+        return cooldowns.aggressiveSteeringMs;
     }
   };
 

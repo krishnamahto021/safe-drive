@@ -3,6 +3,8 @@ import type { DetectorConfig, ScaledThresholds } from "./types";
 export const G = 9.80665;
 
 export const SAMPLE_INTERVAL_MS = 50;
+export const MAGNETOMETER_INTERVAL_MS = 100;
+export const LIVE_UI_INTERVAL_MS = 100;
 
 export const BASE_THRESHOLDS: ScaledThresholds = {
   braking: { mild: -0.5, moderate: -0.75, harsh: -1.0 },
@@ -12,6 +14,9 @@ export const BASE_THRESHOLDS: ScaledThresholds = {
   bump: { moderate: 0.8, harsh: 1.2 },
   phoneMagnitudeG: 1.2,
   phoneRotationRadPerSec: 1.5,
+  aggressiveSteeringRadPerSec: 1.2,
+  aggressiveSteeringMinMs: 400,
+  excessiveMovementMagnitudeG: 1.35,
 };
 
 export const COOLDOWNS = {
@@ -20,6 +25,8 @@ export const COOLDOWNS = {
   bumpMs: 1000,
   phoneMs: 3000,
   accelerationMs: 2000,
+  aggressiveSteeringMs: 2000,
+  excessiveMovementMs: 2000,
 };
 
 export const FILTER_ALPHA = 0.3;

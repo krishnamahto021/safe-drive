@@ -7,7 +7,9 @@ export type DrivingEventType =
   | "turn_left"
   | "bump"
   | "phone_handling"
-  | "phone_rotation";
+  | "phone_rotation"
+  | "aggressive_steering"
+  | "excessive_device_movement";
 
 export type DrivingEvent = {
   type: DrivingEventType;
@@ -34,6 +36,9 @@ export type ScaledThresholds = {
   bump: { moderate: number; harsh: number };
   phoneMagnitudeG: number;
   phoneRotationRadPerSec: number;
+  aggressiveSteeringRadPerSec: number;
+  aggressiveSteeringMinMs: number;
+  excessiveMovementMagnitudeG: number;
 };
 
 export type DetectorConfig = {
@@ -47,5 +52,7 @@ export type DetectorConfig = {
     bumpMs: number;
     phoneMs: number;
     accelerationMs: number;
+    aggressiveSteeringMs: number;
+    excessiveMovementMs: number;
   };
 };

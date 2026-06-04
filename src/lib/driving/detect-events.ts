@@ -18,15 +18,21 @@ type PhoneHandlingState = {
   aboveThresholdSince: number | null;
 };
 
+type AggressiveSteeringState = {
+  aboveThresholdSince: number | null;
+};
+
 type DetectorState = {
   bump: BumpState;
   phoneHandling: PhoneHandlingState;
+  aggressiveSteering: AggressiveSteeringState;
 };
 
 export function createDrivingDetector(config: DetectorConfig) {
   const state: DetectorState = {
     bump: { active: false, startTime: 0, peakVerticalG: 0 },
     phoneHandling: { aboveThresholdSince: null },
+    aggressiveSteering: { aboveThresholdSince: null },
   };
 
   return {
@@ -57,11 +63,7 @@ export function createDrivingDetector(config: DetectorConfig) {
         });
       }
 
-      const turn = detectTurn(
-        filtered.lateralG,
-        getYawRadPerSec(measurement),
-        config,
-      );
+      const turn = detectTurn(filtered.lateralG, config);
       if (turn) {
         events.push({
           type: turn.type,
@@ -84,9 +86,19 @@ export function createDrivingDetector(config: DetectorConfig) {
         events.push(phoneHandling);
       }
 
-      const phoneRotation = detectPhoneRotation(measurement, config, now);
-      if (phoneRotation) {
-        events.push(phoneRotation);
+      const excessive = detectExcessiveMovement(measurement, config, now);
+      if (excessive) {
+        events.push(excessive);
+      }
+
+      const aggressive = processAggressiveSteering(
+        measurement,
+        now,
+        config,
+        state.aggressiveSteering,
+      );
+      if (aggressive) {
+        events.push(aggressive);
       }
 
       return events;
@@ -94,6 +106,7 @@ export function createDrivingDetector(config: DetectorConfig) {
     reset() {
       state.bump = { active: false, startTime: 0, peakVerticalG: 0 };
       state.phoneHandling = { aboveThresholdSince: null };
+      state.aggressiveSteering = { aboveThresholdSince: null };
     },
   };
 }
@@ -119,15 +132,8 @@ function detectAcceleration(
   return null;
 }
 
-function getYawRadPerSec(measurement: DeviceMotionMeasurement): number {
-  const rate = measurement.rotationRate;
-  if (!rate) return 0;
-  return Math.abs(degPerSecToRadPerSec(rate.gamma));
-}
-
 function detectTurn(
   lateralG: number,
-  _yawRadPerSec: number,
   config: DetectorConfig,
 ): { type: "turn_right" | "turn_left"; severity: Severity } | null {
   const { moderate, harsh } = config.thresholds.turn;
@@ -225,25 +231,74 @@ function processPhoneHandling(
   return null;
 }
 
-function detectPhoneRotation(
+function detectExcessiveMovement(
   measurement: DeviceMotionMeasurement,
   config: DetectorConfig,
   now: number,
 ): DrivingEvent | null {
   const rate = measurement.rotationRate;
+  const magnitudeG = toIncludingGravityMagnitudeG(measurement);
+  const rotThreshold = config.thresholds.phoneRotationRadPerSec;
+  const magThreshold = config.thresholds.excessiveMovementMagnitudeG;
+
+  let triggered = false;
+  let value = magnitudeG;
+
+  if (rate) {
+    const alpha = Math.abs(degPerSecToRadPerSec(rate.alpha));
+    const beta = Math.abs(degPerSecToRadPerSec(rate.beta));
+    if (alpha > rotThreshold || beta > rotThreshold) {
+      triggered = true;
+      value = Math.max(alpha, beta);
+    }
+  }
+
+  if (magnitudeG > magThreshold) {
+    triggered = true;
+    value = magnitudeG;
+  }
+
+  if (triggered) {
+    return {
+      type: "excessive_device_movement",
+      severity: "harsh",
+      timestamp: now,
+      valueG: value,
+    };
+  }
+
+  return null;
+}
+
+function processAggressiveSteering(
+  measurement: DeviceMotionMeasurement,
+  now: number,
+  config: DetectorConfig,
+  steerState: AggressiveSteeringState,
+): DrivingEvent | null {
+  const rate = measurement.rotationRate;
   if (!rate) return null;
 
-  const threshold = config.thresholds.phoneRotationRadPerSec;
   const alpha = Math.abs(degPerSecToRadPerSec(rate.alpha));
   const beta = Math.abs(degPerSecToRadPerSec(rate.beta));
+  const rollPitch = Math.max(alpha, beta);
+  const threshold = config.thresholds.aggressiveSteeringRadPerSec;
+  const minDuration = config.thresholds.aggressiveSteeringMinMs;
 
-  if (alpha > threshold || beta > threshold) {
-    return {
-      type: "phone_rotation",
-      severity: "alert",
-      timestamp: now,
-      valueG: Math.max(alpha, beta),
-    };
+  if (rollPitch > threshold) {
+    if (steerState.aboveThresholdSince === null) {
+      steerState.aboveThresholdSince = now;
+    } else if (now - steerState.aboveThresholdSince >= minDuration) {
+      steerState.aboveThresholdSince = null;
+      return {
+        type: "aggressive_steering",
+        severity: "harsh",
+        timestamp: now,
+        valueG: rollPitch,
+      };
+    }
+  } else {
+    steerState.aboveThresholdSince = null;
   }
 
   return null;

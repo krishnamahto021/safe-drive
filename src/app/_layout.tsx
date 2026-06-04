@@ -1,10 +1,13 @@
 import { Stack } from "expo-router";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { DriveSessionProvider } from "@/context/drive-session-context";
 
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
-      <Stack screenOptions={{ headerShown: false }} />
+      <DriveSessionProvider>
+        <Stack screenOptions={{ headerShown: false }} />
+      </DriveSessionProvider>
     </SafeAreaProvider>
   );
 }
