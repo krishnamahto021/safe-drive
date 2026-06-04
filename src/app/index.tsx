@@ -1,17 +1,13 @@
-import { Text, View, StyleSheet } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import React from "react";
+import { useDeviceMotion } from "@/hooks/use-device-motion";
 
-export default function Index() {
-  return (
-    <View style={styles.container}>
-      <Text>Edit src/app/index.tsx to edit this screen.</Text>
-    </View>
-  );
-}
+const IndexScreen = () => {
+  const { avl, data } = useDeviceMotion();
+  console.log(avl, data);
+  return <View></View>;
+};
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-});
+export default IndexScreen;
+
+const styles = StyleSheet.create({});
