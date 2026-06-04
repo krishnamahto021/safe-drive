@@ -1,33 +1,43 @@
-import { DeviceMotion, DeviceMotionMeasurement } from "expo-sensors";
+import { DeviceMotion, type DeviceMotionMeasurement } from "expo-sensors";
 import { useEffect, useState } from "react";
+import { SAMPLE_INTERVAL_MS } from "@/lib/driving/constants";
 
-export const useDeviceMotion = () => {
-    const [avl,setAvl] = useState<Boolean | null>(null);
-    const [data,setData] = useState<DeviceMotionMeasurement[]>([]);
+/**
+ * Raw DeviceMotion hook for debugging only.
+ * Prefer useDrivingDetector for harsh-event detection.
+ */
+export function useDeviceMotion() {
+  const [available, setAvailable] = useState<boolean | null>(null);
+  const [latest, setLatest] = useState<DeviceMotionMeasurement | null>(null);
 
-    
-useEffect(() => {
+  useEffect(() => {
+    let subscription: { remove: () => void } | null = null;
+    let cancelled = false;
 
-    const getAvl = async () => {
-        const isAvailable = await DeviceMotion.isAvailableAsync();
-        setAvl(isAvailable);
+    const start = async () => {
+      const isAvailable = await DeviceMotion.isAvailableAsync();
+      if (cancelled) return;
+      setAvailable(isAvailable);
+      if (!isAvailable) return;
+
+      const perm = await DeviceMotion.getPermissionsAsync();
+      if (!perm.granted && perm.canAskAgain) {
+        await DeviceMotion.requestPermissionsAsync();
+      }
+
+      DeviceMotion.setUpdateInterval(SAMPLE_INTERVAL_MS);
+      subscription = DeviceMotion.addListener((event) => {
+        setLatest(event);
+      });
     };
 
-    getAvl();
-
-    DeviceMotion.setUpdateInterval(500000);
-
-    const subscription = DeviceMotion.addListener((event) => {
-        setData([...data, event]);
-    });
+    start();
 
     return () => {
-        subscription.remove();
+      cancelled = true;
+      subscription?.remove();
     };
-}, [data]);
-    
-    return {
-        avl,
-        data,
-    };
+  }, []);
+
+  return { available, latest };
 }
